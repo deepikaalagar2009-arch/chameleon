@@ -42,6 +42,8 @@
   let sentries = [];
   let predatorEyes = [];
   let noiseLevel = 0;
+  let predatorAlert = 0;
+  let lastAdjustTime = 0;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -256,14 +258,16 @@
       ctx.fill();
 
       // Pair of glowing slit-pupil eyes
+      const isAlert = predatorAlert >= 0.7;
+      const eyeColor = predatorAlert > 0.35 ? `hsl(${Math.round(50 - predatorAlert * 50)}, 100%, 58%)` : p.color;
       [-10, 10].forEach((ex) => {
         ctx.save();
         ctx.translate(ex, 0);
-        ctx.scale(1, openAmt);
+        ctx.scale(1, openAmt * (1 + predatorAlert * 0.25));
 
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 10 * glowMultiplier;
-        ctx.fillStyle = p.color;
+        ctx.shadowColor = eyeColor;
+        ctx.shadowBlur = (10 + predatorAlert * 16) * glowMultiplier;
+        ctx.fillStyle = eyeColor;
         ctx.beginPath();
         ctx.ellipse(0, 0, 6.5, 4.2, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -272,11 +276,18 @@
         ctx.shadowBlur = 0;
         ctx.fillStyle = "#04080f";
         ctx.beginPath();
-        ctx.ellipse(lookX * 0.65, lookY * 0.5, 1.6, 3.6, 0, 0, Math.PI * 2);
+        ctx.ellipse(lookX * 0.65, lookY * 0.5, isAlert ? 2.2 : 1.6, 3.6, 0, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
       });
+
+      if (isAlert) {
+        ctx.fillStyle = "#ff4d4d";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("!", 0, -16);
+      }
 
       ctx.restore();
     });
@@ -294,6 +305,14 @@
     if (noiseBadge) {
       noiseBadge.textContent = isLoud ? "Noise: Excessive!" : "Noise: Quiet";
       noiseBadge.classList.toggle("loud", isLoud);
+    }
+
+    // Gradually decay or raise predator alertness based on excessive/incorrect speeds
+    const hasExcessiveSpeed = belts.some((b) => Math.abs(b.speedMultiplier ?? 1) >= 1.4 || (b.speedMultiplier ?? 1) < 0);
+    if (!isPaused && hasExcessiveSpeed) {
+      predatorAlert = Math.min(1, predatorAlert + dt * 0.18);
+    } else {
+      predatorAlert = Math.max(0, predatorAlert - dt * 0.14);
     }
   }
 
@@ -988,6 +1007,13 @@
       belts[laneIdx].color = info.color;
       belts[laneIdx].accent = info.accent;
     }
+
+    // Rapid or excessive rheostat adjustments gradually alert the predator eyes
+    const now = performance.now();
+    if (now - lastAdjustTime < 280) {
+      predatorAlert = Math.min(1, predatorAlert + 0.08);
+    }
+    lastAdjustTime = now;
   }
 
   canopySlider.addEventListener("input", (e) => {
