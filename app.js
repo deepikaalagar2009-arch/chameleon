@@ -8,6 +8,7 @@
   const floorReadout = document.getElementById("floorReadout");
   const swatches = document.querySelectorAll(".swatch");
   const practiceBadge = document.getElementById("practiceBadge");
+  const noiseBadge = document.getElementById("noiseBadge");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
 
@@ -38,6 +39,8 @@
   let beltItems = [];
   let spores = [];
   let fallingOrbs = [];
+  let sentries = [];
+  let noiseLevel = 0;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -64,6 +67,7 @@
     initVines();
     initPlants();
     initSpores();
+    initSentries();
   }
 
   function initBelts() {
@@ -180,6 +184,134 @@
         alpha: rand(0.35, 0.95),
       });
     }
+  }
+
+  function initSentries() {
+    const walkwayY = height * 0.63;
+    sentries = [
+      {
+        x: width * 0.28,
+        y: walkwayY,
+        dir: 1,
+        speed: 48,
+        alert: false,
+        pulse: 0,
+      },
+      {
+        x: width * 0.72,
+        y: walkwayY,
+        dir: -1,
+        speed: 42,
+        alert: false,
+        pulse: Math.PI,
+      },
+    ];
+  }
+
+  function updateNoise(dt) {
+    let targetNoise = 0;
+    if (!isPaused && belts.length > 0) {
+      const totalSpeed = belts.reduce((sum, b) => sum + Math.abs(b.speedMultiplier ?? 1), 0);
+      targetNoise = Math.min(1, totalSpeed / 3.2);
+    }
+    noiseLevel += (targetNoise - noiseLevel) * Math.min(1, dt * 4);
+
+    const isLoud = noiseLevel >= 0.65;
+    if (noiseBadge) {
+      noiseBadge.textContent = isLoud ? "Noise: Excessive!" : "Noise: Quiet";
+      noiseBadge.classList.toggle("loud", isLoud);
+    }
+  }
+
+  function drawWalkwayAndSentries(dt) {
+    const walkwayY = height * 0.63;
+    const minX = width * 0.12;
+    const maxX = width * 0.88;
+
+    // Central walkway platform
+    ctx.save();
+    const walkGrad = ctx.createLinearGradient(minX, walkwayY - 6, maxX, walkwayY + 10);
+    walkGrad.addColorStop(0, "rgba(24, 48, 58, 0.85)");
+    walkGrad.addColorStop(0.5, "rgba(32, 68, 74, 0.9)");
+    walkGrad.addColorStop(1, "rgba(24, 48, 58, 0.85)");
+    ctx.fillStyle = walkGrad;
+    ctx.strokeStyle = noiseLevel >= 0.65 ? "rgba(255, 107, 107, 0.65)" : "rgba(94, 252, 232, 0.35)";
+    ctx.lineWidth = 2;
+    roundRect(ctx, minX, walkwayY, maxX - minX, 10, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Sentries patrolling the walkway
+    const isLoud = noiseLevel >= 0.65;
+    sentries.forEach((s) => {
+      s.alert = isLoud;
+      if (!isPaused) {
+        if (!s.alert) {
+          s.x += s.dir * s.speed * dt;
+          if (s.x > maxX - 24) {
+            s.x = maxX - 24;
+            s.dir = -1;
+          } else if (s.x < minX + 24) {
+            s.x = minX + 24;
+            s.dir = 1;
+          }
+        }
+        s.pulse += dt * (s.alert ? 8 : 2.5);
+      }
+
+      const hoverY = s.y - 16 + Math.sin(s.pulse) * (s.alert ? 1.5 : 3);
+      const sensorColor = s.alert ? "#ff5c5c" : "#5efce8";
+
+      ctx.save();
+      ctx.translate(s.x, hoverY);
+
+      // Expanding sound-wave alert rings when excessive noise is detected
+      if (s.alert) {
+        const ringR = 18 + ((time * 45) % 28);
+        const ringAlpha = Math.max(0, 1 - (ringR - 18) / 28);
+        ctx.strokeStyle = `rgba(255, 92, 92, ${ringAlpha * 0.8})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Sentry body
+      ctx.shadowColor = sensorColor;
+      ctx.shadowBlur = (s.alert ? 22 : 12) * glowMultiplier;
+      ctx.fillStyle = "#152536";
+      ctx.strokeStyle = sensorColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Sound-sensitive ear/sensor antennae
+      ctx.beginPath();
+      ctx.moveTo(-7, -10);
+      ctx.lineTo(-10, -18);
+      ctx.moveTo(7, -10);
+      ctx.lineTo(10, -18);
+      ctx.stroke();
+
+      // Visor eye
+      ctx.fillStyle = sensorColor;
+      ctx.beginPath();
+      ctx.arc(s.dir * 4, -1, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Alert "!" indicator
+      if (s.alert) {
+        ctx.fillStyle = "#ffeb3b";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("!", 0, -22);
+      }
+
+      ctx.restore();
+    });
   }
 
   function drawBackground() {
@@ -674,8 +806,10 @@
       time += dt;
     }
 
+    updateNoise(dt);
     drawBackground();
     drawBelts(dt);
+    drawWalkwayAndSentries(dt);
     drawVines();
     drawPlants();
     drawFallingOrbs(dt);
