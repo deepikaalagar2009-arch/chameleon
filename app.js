@@ -2,8 +2,10 @@
   const canvas = document.getElementById("jungleCanvas");
   const ctx = canvas.getContext("2d");
 
-  const pigmentSlider = document.getElementById("pigmentSlider");
-  const rheostatReadout = document.getElementById("rheostatReadout");
+  const canopySlider = document.getElementById("canopySlider");
+  const canopyReadout = document.getElementById("canopyReadout");
+  const floorSlider = document.getElementById("floorSlider");
+  const floorReadout = document.getElementById("floorReadout");
   const swatches = document.querySelectorAll(".swatch");
   const practiceBadge = document.getElementById("practiceBadge");
   const glowSlider = document.getElementById("glowSlider");
@@ -13,8 +15,7 @@
   let height = 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  let pigmentHue = 48;
-  let beltSpeedMultiplier = 1.0;
+  const laneHues = [48, 175];
   let glowMultiplier = 1;
   let isPaused = false;
   let time = 0;
@@ -280,8 +281,9 @@
       ctx.shadowBlur = 0;
 
       // Moving chevrons / treads
+      const laneMult = belt.speedMultiplier ?? 1;
       const step = 28;
-      const offset = ((time * belt.speed * beltSpeedMultiplier * belt.direction) % step + step) % step;
+      const offset = ((time * belt.speed * laneMult * belt.direction) % step + step) % step;
       ctx.save();
       ctx.beginPath();
       roundRect(ctx, 4, -belt.thickness / 2 + 3, len - 8, belt.thickness - 6, belt.thickness / 2);
@@ -291,7 +293,7 @@
       ctx.globalAlpha = 0.55;
       ctx.lineWidth = 2;
       for (let x = -step + offset; x < len + step; x += step) {
-        const dir = belt.direction;
+        const dir = belt.direction * (laneMult >= 0 ? 1 : -1);
         ctx.beginPath();
         ctx.moveTo(x - 5 * dir, -5);
         ctx.lineTo(x + 4 * dir, 0);
@@ -301,8 +303,8 @@
       ctx.restore();
 
       // End rollers / gears
-      drawGear(0, 0, belt.thickness * 0.48, belt.color, time * belt.direction * beltSpeedMultiplier * 2.5);
-      drawGear(len, 0, belt.thickness * 0.48, belt.color, time * belt.direction * beltSpeedMultiplier * 2.5);
+      drawGear(0, 0, belt.thickness * 0.48, belt.color, time * belt.direction * laneMult * 2.5);
+      drawGear(len, 0, belt.thickness * 0.48, belt.color, time * belt.direction * laneMult * 2.5);
 
       ctx.restore();
 
@@ -310,7 +312,7 @@
       const itemsOnBelt = beltItems.filter((item) => item.beltIndex === idx);
       itemsOnBelt.forEach((item) => {
         if (!isPaused) {
-          item.t += (belt.speed * item.speedFactor * beltSpeedMultiplier * belt.direction * dt) / len;
+          item.t += (belt.speed * item.speedFactor * laneMult * belt.direction * dt) / len;
           if (item.t > 1) item.t -= 1;
           if (item.t < 0) item.t += 1;
         }
@@ -761,27 +763,36 @@
     return { name, speed, color, accent };
   }
 
-  function applyPigmentHue(hue) {
-    pigmentHue = Number(hue);
-    const info = getPigmentInfo(pigmentHue);
-    beltSpeedMultiplier = info.speed;
-    pigmentSlider.value = String(pigmentHue);
-    rheostatReadout.textContent = `${info.name} · ${info.speed.toFixed(1)}x`;
-    rheostatReadout.style.color = info.color;
+  function applyLanePigment(laneIdx, hue) {
+    const h = Number(hue);
+    laneHues[laneIdx] = h;
+    const info = getPigmentInfo(h);
+    const slider = laneIdx === 0 ? canopySlider : floorSlider;
+    const readout = laneIdx === 0 ? canopyReadout : floorReadout;
 
-    belts.forEach((belt, i) => {
-      belt.color = i === 0 ? info.color : `hsl(${(pigmentHue + i * 35) % 360}, 92%, 64%)`;
-      belt.accent = info.accent;
-    });
+    slider.value = String(h);
+    readout.textContent = `${info.name} · ${info.speed.toFixed(1)}x`;
+    readout.style.color = info.color;
+
+    if (belts[laneIdx]) {
+      belts[laneIdx].speedMultiplier = info.speed;
+      belts[laneIdx].color = info.color;
+      belts[laneIdx].accent = info.accent;
+    }
   }
 
-  pigmentSlider.addEventListener("input", (e) => {
-    applyPigmentHue(e.target.value);
+  canopySlider.addEventListener("input", (e) => {
+    applyLanePigment(0, e.target.value);
+  });
+
+  floorSlider.addEventListener("input", (e) => {
+    applyLanePigment(1, e.target.value);
   });
 
   swatches.forEach((btn) => {
     btn.addEventListener("click", () => {
-      applyPigmentHue(btn.dataset.hue);
+      const laneIdx = Number(btn.dataset.lane || 0);
+      applyLanePigment(laneIdx, btn.dataset.hue);
     });
   });
 
@@ -795,15 +806,14 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-      applyPigmentHue((pigmentHue - 10 + 360) % 360);
-    } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-      applyPigmentHue((pigmentHue + 10) % 360);
-    } else if (e.key >= "1" && e.key <= "5") {
-      const idx = Number(e.key) - 1;
-      if (swatches[idx]) {
-        applyPigmentHue(swatches[idx].dataset.hue);
-      }
+    if (e.key === "ArrowLeft") {
+      applyLanePigment(0, (laneHues[0] - 10 + 360) % 360);
+    } else if (e.key === "ArrowRight") {
+      applyLanePigment(0, (laneHues[0] + 10) % 360);
+    } else if (e.key === "a" || e.key === "A") {
+      applyLanePigment(1, (laneHues[1] - 10 + 360) % 360);
+    } else if (e.key === "d" || e.key === "D") {
+      applyLanePigment(1, (laneHues[1] + 10) % 360);
     } else if (e.code === "Space") {
       e.preventDefault();
       isPaused = !isPaused;
@@ -812,6 +822,7 @@
   });
 
   resize();
-  applyPigmentHue(pigmentHue);
+  applyLanePigment(0, laneHues[0]);
+  applyLanePigment(1, laneHues[1]);
   requestAnimationFrame(animate);
 })();

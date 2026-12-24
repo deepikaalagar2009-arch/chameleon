@@ -18,22 +18,39 @@
     <div class="hud-controls">
       <div class="rheostat">
         <div class="rheostat-header">
-          <span>Pigment-Shift Rheostat</span>
-          <span id="rheostatReadout" class="rheostat-readout">Cyan · 1.6x</span>
+          <span>Canopy Lane (Orbs)</span>
+          <span id="canopyReadout" class="rheostat-readout">Amber · 1.0x</span>
         </div>
-        <input id="pigmentSlider" type="range" min="0" max="360" step="1" value="175" />
-        <div class="pigment-swatches" aria-label="Pigment presets">
-          <button type="button" class="swatch" data-hue="175" style="--swatch: #5efce8" title="Cyan (Fast)"></button>
-          <button type="button" class="swatch" data-hue="100" style="--swatch: #b8ff57" title="Lime (Brisk)"></button>
-          <button type="button" class="swatch" data-hue="48" style="--swatch: #ffe259" title="Amber (Steady)"></button>
-          <button type="button" class="swatch" data-hue="320" style="--swatch: #ff6bcb" title="Magenta (Slow)"></button>
-          <button type="button" class="swatch" data-hue="265" style="--swatch: #b983ff" title="Violet (Reverse)"></button>
+        <input id="canopySlider" class="pigment-slider" type="range" min="0" max="360" step="1" value="48" />
+        <div class="pigment-swatches" aria-label="Canopy Lane pigment presets">
+          <button type="button" class="swatch" data-lane="0" data-hue="175" style="--swatch: #5efce8" title="Cyan (1.8x)"></button>
+          <button type="button" class="swatch" data-lane="0" data-hue="100" style="--swatch: #b8ff57" title="Lime (1.4x)"></button>
+          <button type="button" class="swatch" data-lane="0" data-hue="48" style="--swatch: #ffe259" title="Amber (1.0x)"></button>
+          <button type="button" class="swatch" data-lane="0" data-hue="320" style="--swatch: #ff6bcb" title="Magenta (0.45x)"></button>
+          <button type="button" class="swatch" data-lane="0" data-hue="265" style="--swatch: #b983ff" title="Violet (-1.1x)"></button>
         </div>
-        <p class="rheostat-help">
-          <strong>Mouse:</strong> Drag slider or click a swatch ·
-          <strong>Keys:</strong> <kbd>←</kbd>/<kbd>→</kbd> or <kbd>A</kbd>/<kbd>D</kbd> shift hue, <kbd>1</kbd>–<kbd>5</kbd> presets, <kbd>Space</kbd> pause
-        </p>
       </div>
+
+      <div class="rheostat">
+        <div class="rheostat-header">
+          <span>Floor Lane (Cubes)</span>
+          <span id="floorReadout" class="rheostat-readout">Cyan · 1.8x</span>
+        </div>
+        <input id="floorSlider" class="pigment-slider" type="range" min="0" max="360" step="1" value="175" />
+        <div class="pigment-swatches" aria-label="Floor Lane pigment presets">
+          <button type="button" class="swatch" data-lane="1" data-hue="175" style="--swatch: #5efce8" title="Cyan (1.8x)"></button>
+          <button type="button" class="swatch" data-lane="1" data-hue="100" style="--swatch: #b8ff57" title="Lime (1.4x)"></button>
+          <button type="button" class="swatch" data-lane="1" data-hue="48" style="--swatch: #ffe259" title="Amber (1.0x)"></button>
+          <button type="button" class="swatch" data-lane="1" data-hue="320" style="--swatch: #ff6bcb" title="Magenta (0.45x)"></button>
+          <button type="button" class="swatch" data-lane="1" data-hue="265" style="--swatch: #b983ff" title="Violet (-1.1x)"></button>
+        </div>
+      </div>
+
+      <p class="rheostat-help">
+        <strong>Mouse:</strong> Drag sliders or click swatches ·
+        <strong>Keys:</strong> <kbd>←</kbd>/<kbd>→</kbd> Canopy, <kbd>A</kbd>/<kbd>D</kbd> Floor, <kbd>Space</kbd> pause
+      </p>
+
       <label class="control">
         <span>Glow</span>
         <input id="glowSlider" type="range" min="0.2" max="1.8" step="0.1" value="1" />
