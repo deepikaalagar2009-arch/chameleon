@@ -79,7 +79,7 @@
         x2: width * 0.94,
         y2: height * 0.54,
         thickness: 24,
-        speed: 44,
+        speed: 78,
         direction: 1,
         color: "#5efce8",
         accent: "#b983ff",
@@ -92,7 +92,7 @@
         x2: width * 0.92,
         y2: height * 0.72,
         thickness: 26,
-        speed: 48,
+        speed: 84,
         direction: -1,
         color: "#ff6bcb",
         accent: "#ffe259",
@@ -102,7 +102,7 @@
 
     beltItems = [];
     belts.forEach((belt, bIdx) => {
-      const count = 5;
+      const count = 6;
       for (let i = 0; i < count; i++) {
         const pal = PALETTE[(bIdx * 2 + i) % PALETTE.length];
         beltItems.push({
@@ -112,7 +112,8 @@
           color: pal.main,
           accent: pal.accent,
           kind: belt.objectKind,
-          speedFactor: i % 2 === 0 ? 0.82 : 1.18,
+          speedFactor: i % 2 === 0 ? 0.85 : 1.25,
+          travelDir: i % 3 === 0 ? -1 : 1,
           phase: rand(0, Math.PI * 2),
           warning: false,
           x: 0,
@@ -444,7 +445,7 @@
       const itemsOnBelt = beltItems.filter((item) => item.beltIndex === idx);
       itemsOnBelt.forEach((item) => {
         if (!isPaused) {
-          item.t += (belt.speed * item.speedFactor * laneMult * belt.direction * dt) / len;
+          item.t += (belt.speed * item.speedFactor * item.travelDir * laneMult * belt.direction * dt) / len;
           if (item.t > 1) item.t -= 1;
           if (item.t < 0) item.t += 1;
         }
@@ -453,20 +454,20 @@
         item.warning = false;
       });
 
-      // Safe collision check between objects on the same belt
+      // Collision check between objects approaching from different directions
       for (let i = 0; i < itemsOnBelt.length; i++) {
         for (let j = i + 1; j < itemsOnBelt.length; j++) {
           const a = itemsOnBelt[i];
           const b = itemsOnBelt[j];
           const dist = Math.hypot(a.x - b.x, a.y - b.y);
           const minDist = a.radius + b.radius + 4;
-          if (dist < minDist * 2.2) {
+          if (dist < minDist * 1.6) {
             a.warning = true;
             b.warning = true;
           }
           if (dist < minDist) {
             // Gentle safe separation
-            const push = 0.015;
+            const push = 0.018;
             if (a.t < b.t) {
               a.t = (a.t - push + 1) % 1;
               b.t = (b.t + push) % 1;
