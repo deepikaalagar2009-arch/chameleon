@@ -2,7 +2,9 @@
   const canvas = document.getElementById("jungleCanvas");
   const ctx = canvas.getContext("2d");
 
-  const speedSlider = document.getElementById("speedSlider");
+  const pigmentSlider = document.getElementById("pigmentSlider");
+  const rheostatReadout = document.getElementById("rheostatReadout");
+  const swatches = document.querySelectorAll(".swatch");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
 
@@ -10,7 +12,8 @@
   let height = 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  let beltSpeedMultiplier = 1;
+  let pigmentHue = 175;
+  let beltSpeedMultiplier = 1.6;
   let glowMultiplier = 1;
   let isPaused = false;
   let time = 0;
@@ -659,8 +662,59 @@
     });
   });
 
-  speedSlider.addEventListener("input", (e) => {
-    beltSpeedMultiplier = parseFloat(e.target.value);
+  function getPigmentInfo(hue) {
+    // Map hue (0-360) to pigment name and conveyor speed multiplier
+    // Violet (240-290) reverses flow; Cyan/Teal (150-210) is fastest; Magenta/Red is slow.
+    const color = `hsl(${hue}, 95%, 64%)`;
+    const accent = `hsl(${(hue + 40) % 360}, 95%, 68%)`;
+    let name = "Crimson";
+    let speed = 0.5;
+
+    if (hue >= 35 && hue < 75) {
+      name = "Amber";
+      speed = 1.0;
+    } else if (hue >= 75 && hue < 145) {
+      name = "Lime";
+      speed = 1.4;
+    } else if (hue >= 145 && hue < 215) {
+      name = "Cyan";
+      speed = 1.8;
+    } else if (hue >= 215 && hue < 245) {
+      name = "Cobalt";
+      speed = 1.2;
+    } else if (hue >= 245 && hue < 295) {
+      name = "Violet";
+      speed = -1.1;
+    } else if (hue >= 295 && hue < 340) {
+      name = "Magenta";
+      speed = 0.45;
+    }
+
+    return { name, speed, color, accent };
+  }
+
+  function applyPigmentHue(hue) {
+    pigmentHue = Number(hue);
+    const info = getPigmentInfo(pigmentHue);
+    beltSpeedMultiplier = info.speed;
+    pigmentSlider.value = String(pigmentHue);
+    rheostatReadout.textContent = `${info.name} · ${info.speed.toFixed(1)}x`;
+    rheostatReadout.style.color = info.color;
+
+    belts.forEach((belt, i) => {
+      belt.color = i === 0 ? info.color : `hsl(${(pigmentHue + i * 35) % 360}, 92%, 64%)`;
+      belt.accent = info.accent;
+    });
+  }
+
+  pigmentSlider.addEventListener("input", (e) => {
+    applyPigmentHue(e.target.value);
+  });
+
+  swatches.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyPigmentHue(btn.dataset.hue);
+    });
   });
 
   glowSlider.addEventListener("input", (e) => {
@@ -673,5 +727,6 @@
   });
 
   resize();
+  applyPigmentHue(pigmentHue);
   requestAnimationFrame(animate);
 })();
