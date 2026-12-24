@@ -52,6 +52,18 @@ body {
   color: rgba(220, 240, 255, 0.78);
 }
 
+.practice-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #b8ff57;
+  background: rgba(184, 255, 87, 0.14);
+  border: 1px solid rgba(184, 255, 87, 0.35);
+}
+
 .hud-controls {
   margin-top: 10px;
   display: flex;

@@ -5,6 +5,7 @@
   const pigmentSlider = document.getElementById("pigmentSlider");
   const rheostatReadout = document.getElementById("rheostatReadout");
   const swatches = document.querySelectorAll(".swatch");
+  const practiceBadge = document.getElementById("practiceBadge");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
 
@@ -12,11 +13,12 @@
   let height = 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  let pigmentHue = 175;
-  let beltSpeedMultiplier = 1.6;
+  let pigmentHue = 48;
+  let beltSpeedMultiplier = 1.0;
   let glowMultiplier = 1;
   let isPaused = false;
   let time = 0;
+  let preventedCount = 0;
 
   const mouse = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
 
@@ -71,7 +73,7 @@
         x2: width * 0.44,
         y2: height * 0.64,
         thickness: 22,
-        speed: 75,
+        speed: 42,
         direction: 1,
         color: "#5efce8",
         accent: "#b983ff",
@@ -82,7 +84,7 @@
         x2: width * 0.96,
         y2: height * 0.41,
         thickness: 22,
-        speed: 85,
+        speed: 46,
         direction: -1,
         color: "#ff6bcb",
         accent: "#ffe259",
@@ -93,7 +95,7 @@
         x2: width * 0.86,
         y2: height * 0.78,
         thickness: 26,
-        speed: 95,
+        speed: 52,
         direction: 1,
         color: "#b8ff57",
         accent: "#5efce8",
@@ -101,18 +103,23 @@
     ];
 
     beltItems = [];
+    const kinds = ["orb", "cube", "crystal"];
     belts.forEach((belt, bIdx) => {
-      const count = bIdx === 2 ? 7 : 5;
+      const count = bIdx === 2 ? 5 : 4;
       for (let i = 0; i < count; i++) {
         const pal = PALETTE[(bIdx + i) % PALETTE.length];
         beltItems.push({
           beltIndex: bIdx,
           t: i / count,
-          radius: rand(9, 14),
+          radius: rand(10, 14),
           color: pal.main,
           accent: pal.accent,
-          kind: i % 3 === 0 ? "crystal" : "orb",
+          kind: kinds[i % kinds.length],
+          speedFactor: i % 2 === 0 ? 0.82 : 1.18,
           phase: rand(0, Math.PI * 2),
+          warning: false,
+          x: 0,
+          y: 0,
         });
       }
     });
@@ -308,16 +315,45 @@
       ctx.restore();
 
       // Update & draw items on this belt
-      beltItems.forEach((item) => {
-        if (item.beltIndex !== idx) return;
+      const itemsOnBelt = beltItems.filter((item) => item.beltIndex === idx);
+      itemsOnBelt.forEach((item) => {
         if (!isPaused) {
-          item.t += (belt.speed * beltSpeedMultiplier * belt.direction * dt) / len;
+          item.t += (belt.speed * item.speedFactor * beltSpeedMultiplier * belt.direction * dt) / len;
           if (item.t > 1) item.t -= 1;
           if (item.t < 0) item.t += 1;
         }
-        const ix = belt.x1 + dx * item.t;
-        const iy = belt.y1 + dy * item.t - belt.thickness * 0.5 - item.radius * 0.85 + Math.sin(time * 4 + item.phase) * 1.5;
-        drawChromaticItem(ix, iy, item);
+        item.x = belt.x1 + dx * item.t;
+        item.y = belt.y1 + dy * item.t - belt.thickness * 0.5 - item.radius * 0.85 + Math.sin(time * 4 + item.phase) * 1.5;
+        item.warning = false;
+      });
+
+      // Safe collision check between objects on the same belt
+      for (let i = 0; i < itemsOnBelt.length; i++) {
+        for (let j = i + 1; j < itemsOnBelt.length; j++) {
+          const a = itemsOnBelt[i];
+          const b = itemsOnBelt[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          const minDist = a.radius + b.radius + 4;
+          if (dist < minDist * 2.2) {
+            a.warning = true;
+            b.warning = true;
+          }
+          if (dist < minDist) {
+            // Gentle safe separation
+            const push = 0.015;
+            if (a.t < b.t) {
+              a.t = (a.t - push + 1) % 1;
+              b.t = (b.t + push) % 1;
+            } else {
+              a.t = (a.t + push) % 1;
+              b.t = (b.t - push + 1) % 1;
+            }
+          }
+        }
+      }
+
+      itemsOnBelt.forEach((item) => {
+        drawChromaticItem(item.x, item.y, item);
       });
     });
   }
@@ -346,8 +382,16 @@
 
   function drawChromaticItem(x, y, item) {
     ctx.save();
-    ctx.shadowColor = item.color;
-    ctx.shadowBlur = 16 * glowMultiplier;
+    ctx.shadowColor = item.warning ? "#ffe259" : item.color;
+    ctx.shadowBlur = (item.warning ? 24 : 16) * glowMultiplier;
+
+    if (item.warning) {
+      ctx.strokeStyle = "rgba(255, 226, 89, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, item.radius + 6 + Math.sin(time * 10) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     if (item.kind === "crystal") {
       ctx.translate(x, y);
@@ -363,6 +407,16 @@
       ctx.lineTo(0, item.radius * 1.0);
       ctx.lineTo(-item.radius * 0.8, 0);
       ctx.closePath();
+      ctx.fill();
+    } else if (item.kind === "cube") {
+      ctx.translate(x, y);
+      const s = item.radius * 1.5;
+      const grad = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.35, item.color);
+      grad.addColorStop(1, item.accent);
+      ctx.fillStyle = grad;
+      roundRect(ctx, -s / 2, -s / 2, s, s, 4);
       ctx.fill();
     } else {
       const grad = ctx.createRadialGradient(
@@ -650,6 +704,28 @@
   });
 
   canvas.addEventListener("click", (e) => {
+    // Check if player clicked a belt object to safely clear/prevent a collision
+    for (let i = 0; i < beltItems.length; i++) {
+      const item = beltItems[i];
+      if (Math.hypot(e.clientX - item.x, e.clientY - item.y) <= item.radius + 10) {
+        preventedCount += 1;
+        practiceBadge.textContent = `Safe Practice · Prevented: ${preventedCount}`;
+        fallingOrbs.push({
+          x: item.x,
+          y: item.y,
+          vx: rand(-50, 50),
+          vy: rand(-140, -60),
+          r: item.radius * 0.85,
+          color: item.color,
+          life: 1.2,
+        });
+        // Respawn object at the start of its belt
+        item.t = belts[item.beltIndex].direction > 0 ? 0.02 : 0.98;
+        item.warning = false;
+        return;
+      }
+    }
+
     const pal = pick(PALETTE);
     fallingOrbs.push({
       x: e.clientX,
