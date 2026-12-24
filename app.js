@@ -13,6 +13,7 @@
   const noiseBadge = document.getElementById("noiseBadge");
   const stealthBadge = document.getElementById("stealthBadge");
   const zoneBadge = document.getElementById("zoneBadge");
+  const syncBadge = document.getElementById("syncBadge");
   const victoryBanner = document.getElementById("victoryBanner");
   const resetChallengeBtn = document.getElementById("resetChallengeBtn");
   const glowSlider = document.getElementById("glowSlider");
@@ -55,6 +56,7 @@
   let suddenSpeedSpike = 0;
   let activeSwitchZone = null;
   let nextSwitchTimer = 3.5;
+  let isNetworkSynced = false;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -476,6 +478,21 @@
         zoneBadge.style.borderColor = "rgba(185, 131, 255, 0.35)";
       }
     }
+
+    // Check rheostat network synchronisation across all 3 lanes
+    const hueDiff = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    const maxSpread = Math.max(
+      hueDiff(laneHues[0], laneHues[1]),
+      hueDiff(laneHues[1], laneHues[2]),
+      hueDiff(laneHues[0], laneHues[2])
+    );
+    const syncPct = Math.max(0, Math.round(100 - (maxSpread / 180) * 100));
+    isNetworkSynced = maxSpread <= 35;
+
+    if (syncBadge) {
+      syncBadge.textContent = isNetworkSynced ? `Sync: ${syncPct}% (Synced!)` : `Sync: ${syncPct}%`;
+      syncBadge.classList.toggle("synced", isNetworkSynced);
+    }
   }
 
   function drawWalkwayAndSentries(dt) {
@@ -667,8 +684,10 @@
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Moving chevrons / treads with unpredictable speed surges
-      const surge = 1 + Math.sin(time * 1.7 + idx * 2.1) * 0.28 + Math.cos(time * 3.1 + idx) * 0.14;
+      // Moving chevrons / treads with unpredictable speed surges (calmed when synced)
+      const surge = isNetworkSynced
+        ? 1
+        : 1 + Math.sin(time * 1.7 + idx * 2.1) * 0.28 + Math.cos(time * 3.1 + idx) * 0.14;
       const laneMult = (belt.speedMultiplier ?? 1) * surge;
       const step = 28;
       const offset = ((time * belt.speed * laneMult * belt.direction) % step + step) % step;

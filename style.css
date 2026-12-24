@@ -116,6 +116,25 @@ body {
   border: 1px solid rgba(185, 131, 255, 0.35);
 }
 
+.sync-badge {
+  display: inline-block;
+  margin-top: 6px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #9bb8d3;
+  background: rgba(155, 184, 211, 0.14);
+  border: 1px solid rgba(155, 184, 211, 0.35);
+}
+
+.sync-badge.synced {
+  color: #5efce8;
+  background: rgba(94, 252, 232, 0.2);
+  border-color: rgba(94, 252, 232, 0.6);
+}
+
 .victory-banner {
   margin-top: 8px;
   padding: 6px 10px;
