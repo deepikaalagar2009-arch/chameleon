@@ -4,6 +4,8 @@
 
   const canopySlider = document.getElementById("canopySlider");
   const canopyReadout = document.getElementById("canopyReadout");
+  const midwaySlider = document.getElementById("midwaySlider");
+  const midwayReadout = document.getElementById("midwayReadout");
   const floorSlider = document.getElementById("floorSlider");
   const floorReadout = document.getElementById("floorReadout");
   const swatches = document.querySelectorAll(".swatch");
@@ -17,7 +19,7 @@
   let height = 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-  const laneHues = [48, 175];
+  const laneHues = [48, 120, 175];
   let glowMultiplier = 1;
   let isPaused = false;
   let time = 0;
@@ -81,30 +83,53 @@
       {
         name: "Canopy Lane",
         x1: width * 0.06,
-        y1: height * 0.44,
+        y1: height * 0.34,
         x2: width * 0.94,
-        y2: height * 0.54,
-        thickness: 24,
-        speed: 82,
+        y2: height * 0.44,
+        thickness: 22,
+        speed: 78,
         direction: 1,
         color: "#5efce8",
         accent: "#b983ff",
         objectKind: "orb",
-        dangerZones: [{ start: 0.35, end: 0.58 }],
+        dangerZones: [
+          { start: 0.25, end: 0.42 },
+          { start: 0.68, end: 0.84 },
+        ],
+      },
+      {
+        name: "Midway Bridge",
+        x1: width * 0.14,
+        y1: height * 0.56,
+        x2: width * 0.86,
+        y2: height * 0.48,
+        thickness: 22,
+        speed: 64,
+        direction: -1,
+        color: "#b8ff57",
+        accent: "#5efce8",
+        objectKind: "crystal",
+        dangerZones: [
+          { start: 0.2, end: 0.38 },
+          { start: 0.58, end: 0.78 },
+        ],
       },
       {
         name: "Floor Lane",
         x1: width * 0.08,
-        y1: height * 0.78,
+        y1: height * 0.80,
         x2: width * 0.92,
-        y2: height * 0.72,
+        y2: height * 0.73,
         thickness: 26,
-        speed: 88,
-        direction: -1,
+        speed: 92,
+        direction: 1,
         color: "#ff6bcb",
         accent: "#ffe259",
         objectKind: "cube",
-        dangerZones: [{ start: 0.44, end: 0.68 }],
+        dangerZones: [
+          { start: 0.32, end: 0.52 },
+          { start: 0.72, end: 0.88 },
+        ],
       },
     ];
 
@@ -1039,12 +1064,16 @@
     const h = Number(hue);
     laneHues[laneIdx] = h;
     const info = getPigmentInfo(h);
-    const slider = laneIdx === 0 ? canopySlider : floorSlider;
-    const readout = laneIdx === 0 ? canopyReadout : floorReadout;
+    const sliders = [canopySlider, midwaySlider, floorSlider];
+    const readouts = [canopyReadout, midwayReadout, floorReadout];
+    const slider = sliders[laneIdx];
+    const readout = readouts[laneIdx];
 
-    slider.value = String(h);
-    readout.textContent = `${info.name} · ${info.speed.toFixed(1)}x`;
-    readout.style.color = info.color;
+    if (slider) slider.value = String(h);
+    if (readout) {
+      readout.textContent = `${info.name} · ${info.speed.toFixed(1)}x`;
+      readout.style.color = info.color;
+    }
 
     if (belts[laneIdx]) {
       belts[laneIdx].speedMultiplier = info.speed;
@@ -1064,8 +1093,12 @@
     applyLanePigment(0, e.target.value);
   });
 
-  floorSlider.addEventListener("input", (e) => {
+  midwaySlider.addEventListener("input", (e) => {
     applyLanePigment(1, e.target.value);
+  });
+
+  floorSlider.addEventListener("input", (e) => {
+    applyLanePigment(2, e.target.value);
   });
 
   swatches.forEach((btn) => {
@@ -1089,10 +1122,14 @@
       applyLanePigment(0, (laneHues[0] - 10 + 360) % 360);
     } else if (e.key === "ArrowRight") {
       applyLanePigment(0, (laneHues[0] + 10) % 360);
-    } else if (e.key === "a" || e.key === "A") {
+    } else if (e.key === "w" || e.key === "W") {
       applyLanePigment(1, (laneHues[1] - 10 + 360) % 360);
-    } else if (e.key === "d" || e.key === "D") {
+    } else if (e.key === "s" || e.key === "S") {
       applyLanePigment(1, (laneHues[1] + 10) % 360);
+    } else if (e.key === "a" || e.key === "A") {
+      applyLanePigment(2, (laneHues[2] - 10 + 360) % 360);
+    } else if (e.key === "d" || e.key === "D") {
+      applyLanePigment(2, (laneHues[2] + 10) % 360);
     } else if (e.code === "Space") {
       e.preventDefault();
       isPaused = !isPaused;
@@ -1103,5 +1140,6 @@
   resize();
   applyLanePigment(0, laneHues[0]);
   applyLanePigment(1, laneHues[1]);
+  applyLanePigment(2, laneHues[2]);
   requestAnimationFrame(animate);
 })();

@@ -35,11 +35,11 @@
 
       <div class="rheostat">
         <div class="rheostat-header">
-          <span>Floor Lane (Cubes)</span>
-          <span id="floorReadout" class="rheostat-readout">Cyan · 1.8x</span>
+          <span>Midway Bridge (Crystals)</span>
+          <span id="midwayReadout" class="rheostat-readout">Lime · 1.4x</span>
         </div>
-        <input id="floorSlider" class="pigment-slider" type="range" min="0" max="360" step="1" value="175" />
-        <div class="pigment-swatches" aria-label="Floor Lane pigment presets">
+        <input id="midwaySlider" class="pigment-slider" type="range" min="0" max="360" step="1" value="120" />
+        <div class="pigment-swatches" aria-label="Midway Bridge pigment presets">
           <button type="button" class="swatch" data-lane="1" data-hue="175" style="--swatch: #5efce8" title="Cyan (1.8x)"></button>
           <button type="button" class="swatch" data-lane="1" data-hue="100" style="--swatch: #b8ff57" title="Lime (1.4x)"></button>
           <button type="button" class="swatch" data-lane="1" data-hue="48" style="--swatch: #ffe259" title="Amber (1.0x)"></button>
@@ -48,9 +48,24 @@
         </div>
       </div>
 
+      <div class="rheostat">
+        <div class="rheostat-header">
+          <span>Floor Lane (Cubes)</span>
+          <span id="floorReadout" class="rheostat-readout">Cyan · 1.8x</span>
+        </div>
+        <input id="floorSlider" class="pigment-slider" type="range" min="0" max="360" step="1" value="175" />
+        <div class="pigment-swatches" aria-label="Floor Lane pigment presets">
+          <button type="button" class="swatch" data-lane="2" data-hue="175" style="--swatch: #5efce8" title="Cyan (1.8x)"></button>
+          <button type="button" class="swatch" data-lane="2" data-hue="100" style="--swatch: #b8ff57" title="Lime (1.4x)"></button>
+          <button type="button" class="swatch" data-lane="2" data-hue="48" style="--swatch: #ffe259" title="Amber (1.0x)"></button>
+          <button type="button" class="swatch" data-lane="2" data-hue="320" style="--swatch: #ff6bcb" title="Magenta (0.45x)"></button>
+          <button type="button" class="swatch" data-lane="2" data-hue="265" style="--swatch: #b983ff" title="Violet (-1.1x)"></button>
+        </div>
+      </div>
+
       <p class="rheostat-help">
         <strong>Mouse:</strong> Drag sliders or click swatches ·
-        <strong>Keys:</strong> <kbd>←</kbd>/<kbd>→</kbd> Canopy, <kbd>A</kbd>/<kbd>D</kbd> Floor, <kbd>Space</kbd> pause
+        <strong>Keys:</strong> <kbd>←</kbd>/<kbd>→</kbd> Canopy, <kbd>W</kbd>/<kbd>S</kbd> Midway, <kbd>A</kbd>/<kbd>D</kbd> Floor, <kbd>Space</kbd> pause
       </p>
 
       <label class="control">
