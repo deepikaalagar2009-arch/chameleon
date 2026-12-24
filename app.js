@@ -9,6 +9,7 @@
   const swatches = document.querySelectorAll(".swatch");
   const practiceBadge = document.getElementById("practiceBadge");
   const noiseBadge = document.getElementById("noiseBadge");
+  const stealthBadge = document.getElementById("stealthBadge");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
 
@@ -44,6 +45,7 @@
   let noiseLevel = 0;
   let predatorAlert = 0;
   let lastAdjustTime = 0;
+  let stealth = 100;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -317,6 +319,26 @@
       predatorAlert = Math.min(1, predatorAlert + dt * 0.18);
     } else {
       predatorAlert = Math.max(0, predatorAlert - dt * 0.14);
+    }
+
+    // Update stealth meter: drains when predators are alert, recovers when calm
+    if (!isPaused) {
+      if (predatorAlert >= 0.7) {
+        stealth = Math.max(0, stealth - dt * 22);
+      } else {
+        stealth = Math.min(100, stealth + dt * 10);
+      }
+      if (stealth <= 0) {
+        preventedCount = 0;
+        practiceBadge.textContent = "Detected! Streak reset: 0";
+        stealth = 100;
+        predatorAlert = 0.25;
+      }
+    }
+
+    if (stealthBadge) {
+      stealthBadge.textContent = `Stealth: ${Math.round(stealth)}%`;
+      stealthBadge.classList.toggle("danger", stealth < 40 || predatorAlert >= 0.7);
     }
   }
 

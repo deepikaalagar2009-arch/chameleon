@@ -84,6 +84,25 @@ body {
   border-color: rgba(255, 107, 107, 0.5);
 }
 
+.stealth-badge {
+  display: inline-block;
+  margin-top: 6px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #ffe259;
+  background: rgba(255, 226, 89, 0.14);
+  border: 1px solid rgba(255, 226, 89, 0.35);
+}
+
+.stealth-badge.danger {
+  color: #ff4d6d;
+  background: rgba(255, 77, 109, 0.22);
+  border-color: rgba(255, 77, 109, 0.6);
+}
+
 .hud-controls {
   margin-top: 10px;
   display: flex;
