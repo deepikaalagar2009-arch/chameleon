@@ -83,11 +83,12 @@
         x2: width * 0.94,
         y2: height * 0.54,
         thickness: 24,
-        speed: 78,
+        speed: 82,
         direction: 1,
         color: "#5efce8",
         accent: "#b983ff",
         objectKind: "orb",
+        dangerZones: [{ start: 0.35, end: 0.58 }],
       },
       {
         name: "Floor Lane",
@@ -96,30 +97,33 @@
         x2: width * 0.92,
         y2: height * 0.72,
         thickness: 26,
-        speed: 84,
+        speed: 88,
         direction: -1,
         color: "#ff6bcb",
         accent: "#ffe259",
         objectKind: "cube",
+        dangerZones: [{ start: 0.44, end: 0.68 }],
       },
     ];
 
     beltItems = [];
+    const kinds = ["orb", "cube", "crystal"];
     belts.forEach((belt, bIdx) => {
-      const count = 6;
+      const count = 8;
       for (let i = 0; i < count; i++) {
         const pal = PALETTE[(bIdx * 2 + i) % PALETTE.length];
         beltItems.push({
           beltIndex: bIdx,
           t: i / count,
-          radius: rand(10, 14),
+          radius: rand(9, 14),
           color: pal.main,
           accent: pal.accent,
-          kind: belt.objectKind,
-          speedFactor: i % 2 === 0 ? 0.85 : 1.25,
+          kind: kinds[(bIdx + i) % kinds.length],
+          speedFactor: rand(0.75, 1.35),
           travelDir: i % 3 === 0 ? -1 : 1,
           phase: rand(0, Math.PI * 2),
           warning: false,
+          inDanger: false,
           x: 0,
           y: 0,
         });
@@ -505,14 +509,28 @@
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Moving chevrons / treads
-      const laneMult = belt.speedMultiplier ?? 1;
+      // Moving chevrons / treads with unpredictable speed surges
+      const surge = 1 + Math.sin(time * 1.7 + idx * 2.1) * 0.28 + Math.cos(time * 3.1 + idx) * 0.14;
+      const laneMult = (belt.speedMultiplier ?? 1) * surge;
       const step = 28;
       const offset = ((time * belt.speed * laneMult * belt.direction) % step + step) % step;
       ctx.save();
       ctx.beginPath();
       roundRect(ctx, 4, -belt.thickness / 2 + 3, len - 8, belt.thickness - 6, belt.thickness / 2);
       ctx.clip();
+
+      // Dangerous collision zones along the belt
+      if (belt.dangerZones) {
+        belt.dangerZones.forEach((dz) => {
+          const zx = dz.start * len;
+          const zw = (dz.end - dz.start) * len;
+          ctx.fillStyle = "rgba(255, 65, 85, 0.26)";
+          ctx.fillRect(zx, -belt.thickness / 2, zw, belt.thickness);
+          ctx.strokeStyle = "rgba(255, 95, 110, 0.7)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(zx, -belt.thickness / 2 + 2, zw, belt.thickness - 4);
+        });
+      }
 
       ctx.strokeStyle = belt.accent;
       ctx.globalAlpha = 0.55;
@@ -544,6 +562,9 @@
         item.x = belt.x1 + dx * item.t;
         item.y = belt.y1 + dy * item.t - belt.thickness * 0.5 - item.radius * 0.85 + Math.sin(time * 4 + item.phase) * 1.5;
         item.warning = false;
+        item.inDanger = Boolean(
+          belt.dangerZones && belt.dangerZones.some((dz) => item.t >= dz.start && item.t <= dz.end)
+        );
       });
 
       // Collision check between objects approaching from different directions
@@ -601,14 +622,15 @@
 
   function drawChromaticItem(x, y, item) {
     ctx.save();
-    ctx.shadowColor = item.warning ? "#ffe259" : item.color;
-    ctx.shadowBlur = (item.warning ? 24 : 16) * glowMultiplier;
+    const isCritical = item.warning && item.inDanger;
+    ctx.shadowColor = isCritical ? "#ff4d6d" : item.warning ? "#ffe259" : item.color;
+    ctx.shadowBlur = (isCritical ? 28 : item.warning ? 24 : 16) * glowMultiplier;
 
     if (item.warning) {
-      ctx.strokeStyle = "rgba(255, 226, 89, 0.85)";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = isCritical ? "rgba(255, 77, 109, 0.95)" : "rgba(255, 226, 89, 0.85)";
+      ctx.lineWidth = isCritical ? 2.8 : 2;
       ctx.beginPath();
-      ctx.arc(x, y, item.radius + 6 + Math.sin(time * 10) * 2, 0, Math.PI * 2);
+      ctx.arc(x, y, item.radius + 6 + Math.sin(time * 12) * 2.5, 0, Math.PI * 2);
       ctx.stroke();
     }
 
