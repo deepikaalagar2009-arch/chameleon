@@ -726,6 +726,23 @@
     toggleBtn.textContent = isPaused ? "Resume" : "Pause";
   });
 
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+      applyPigmentHue((pigmentHue - 10 + 360) % 360);
+    } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+      applyPigmentHue((pigmentHue + 10) % 360);
+    } else if (e.key >= "1" && e.key <= "5") {
+      const idx = Number(e.key) - 1;
+      if (swatches[idx]) {
+        applyPigmentHue(swatches[idx].dataset.hue);
+      }
+    } else if (e.code === "Space") {
+      e.preventDefault();
+      isPaused = !isPaused;
+      toggleBtn.textContent = isPaused ? "Resume" : "Pause";
+    }
+  });
+
   resize();
   applyPigmentHue(pigmentHue);
   requestAnimationFrame(animate);

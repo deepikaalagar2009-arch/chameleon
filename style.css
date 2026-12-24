@@ -148,6 +148,24 @@ body {
   border-color: #ffffff;
 }
 
+.rheostat-help {
+  margin-top: 8px;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: rgba(215, 238, 255, 0.78);
+}
+
+.rheostat-help kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-family: inherit;
+  font-size: 0.66rem;
+  color: #ffffff;
+}
+
 #toggleBtn {
   padding: 5px 12px;
   border-radius: 8px;
