@@ -103,6 +103,19 @@ body {
   border-color: rgba(255, 77, 109, 0.6);
 }
 
+.zone-badge {
+  display: inline-block;
+  margin-top: 6px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #b983ff;
+  background: rgba(185, 131, 255, 0.14);
+  border: 1px solid rgba(185, 131, 255, 0.35);
+}
+
 .hud-controls {
   margin-top: 10px;
   display: flex;

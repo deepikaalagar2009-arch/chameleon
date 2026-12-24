@@ -12,6 +12,7 @@
   const practiceBadge = document.getElementById("practiceBadge");
   const noiseBadge = document.getElementById("noiseBadge");
   const stealthBadge = document.getElementById("stealthBadge");
+  const zoneBadge = document.getElementById("zoneBadge");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
 
@@ -44,11 +45,14 @@
   let fallingOrbs = [];
   let sentries = [];
   let predatorEyes = [];
+  let movingObstacles = [];
   let noiseLevel = 0;
   let predatorAlert = 0;
   let lastAdjustTime = 0;
   let stealth = 100;
   let suddenSpeedSpike = 0;
+  let activeSwitchZone = null;
+  let nextSwitchTimer = 3.5;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -77,6 +81,7 @@
     initSpores();
     initSentries();
     initPredatorEyes();
+    initMovingObstacles();
   }
 
   function initBelts() {
@@ -247,12 +252,53 @@
 
   function initPredatorEyes() {
     predatorEyes = [
-      { x: width * 0.14, y: height * 0.22, color: "#b8ff57", blinkPhase: rand(0, 6), scale: 1.0 },
-      { x: width * 0.48, y: height * 0.16, color: "#5efce8", blinkPhase: rand(0, 6), scale: 0.9 },
-      { x: width * 0.84, y: height * 0.25, color: "#ffe259", blinkPhase: rand(0, 6), scale: 1.05 },
-      { x: width * 0.24, y: height * 0.88, color: "#ff6bcb", blinkPhase: rand(0, 6), scale: 0.85 },
-      { x: width * 0.78, y: height * 0.87, color: "#b8ff57", blinkPhase: rand(0, 6), scale: 0.95 },
+      { x: width * 0.12, y: height * 0.18, color: "#b8ff57", blinkPhase: rand(0, 6), scale: 1.0 },
+      { x: width * 0.30, y: height * 0.26, color: "#ff6bcb", blinkPhase: rand(0, 6), scale: 0.85 },
+      { x: width * 0.48, y: height * 0.14, color: "#5efce8", blinkPhase: rand(0, 6), scale: 0.9 },
+      { x: width * 0.66, y: height * 0.24, color: "#b983ff", blinkPhase: rand(0, 6), scale: 0.95 },
+      { x: width * 0.85, y: height * 0.20, color: "#ffe259", blinkPhase: rand(0, 6), scale: 1.05 },
+      { x: width * 0.20, y: height * 0.60, color: "#5efce8", blinkPhase: rand(0, 6), scale: 0.8 },
+      { x: width * 0.80, y: height * 0.58, color: "#ff6bcb", blinkPhase: rand(0, 6), scale: 0.8 },
+      { x: width * 0.26, y: height * 0.89, color: "#ff6bcb", blinkPhase: rand(0, 6), scale: 0.85 },
+      { x: width * 0.76, y: height * 0.88, color: "#b8ff57", blinkPhase: rand(0, 6), scale: 0.95 },
     ];
+  }
+
+  function initMovingObstacles() {
+    movingObstacles = [
+      { x: width * 0.32, baseY: height * 0.46, amp: height * 0.16, speed: 1.4, phase: 0, r: 13, color: "#ff4d6d" },
+      { x: width * 0.55, baseY: height * 0.56, amp: height * 0.20, speed: 1.8, phase: 2.1, r: 14, color: "#ffa751" },
+      { x: width * 0.74, baseY: height * 0.50, amp: height * 0.18, speed: 1.5, phase: 4.2, r: 13, color: "#ff4d6d" },
+    ];
+  }
+
+  function drawMovingObstacles() {
+    movingObstacles.forEach((ob) => {
+      const y = ob.baseY + Math.sin(time * ob.speed + ob.phase) * ob.amp;
+      ctx.save();
+      ctx.translate(ob.x, y);
+      ctx.rotate(time * 2.5);
+      ctx.shadowColor = ob.color;
+      ctx.shadowBlur = 16 * glowMultiplier;
+      ctx.fillStyle = "#1b1020";
+      ctx.strokeStyle = ob.color;
+      ctx.lineWidth = 2.5;
+
+      // Spiky hazard diamond
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const rad = i % 2 === 0 ? ob.r * 1.25 : ob.r * 0.6;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
   }
 
   function drawPredatorEyes() {
@@ -366,6 +412,64 @@
     if (stealthBadge) {
       stealthBadge.textContent = `Stealth: ${Math.round(stealth)}%`;
       stealthBadge.classList.toggle("danger", stealth < 40 || predatorAlert >= 0.7);
+    }
+
+    // Temporary pigment-switching zone lifecycle
+    if (!isPaused) {
+      if (!activeSwitchZone) {
+        nextSwitchTimer -= dt;
+        if (nextSwitchTimer <= 0 && belts.length > 0) {
+          const targets = [
+            { name: "Cyan", hue: 175, color: "#5efce8" },
+            { name: "Lime", hue: 100, color: "#b8ff57" },
+            { name: "Amber", hue: 48, color: "#ffe259" },
+            { name: "Magenta", hue: 320, color: "#ff6bcb" },
+            { name: "Violet", hue: 265, color: "#b983ff" },
+          ];
+          const target = pick(targets);
+          const beltIndex = Math.floor(Math.random() * belts.length);
+          activeSwitchZone = {
+            beltIndex,
+            start: 0.38,
+            end: 0.62,
+            targetName: target.name,
+            targetHue: target.hue,
+            color: target.color,
+            timeLeft: 6.5,
+          };
+        }
+      } else {
+        activeSwitchZone.timeLeft -= dt;
+        const currentHue = laneHues[activeSwitchZone.beltIndex];
+        const hueDiff = Math.min(
+          Math.abs(currentHue - activeSwitchZone.targetHue),
+          360 - Math.abs(currentHue - activeSwitchZone.targetHue)
+        );
+        if (hueDiff <= 22) {
+          preventedCount += 1;
+          practiceBadge.textContent = `Safe Practice · Prevented: ${preventedCount}`;
+          activeSwitchZone = null;
+          nextSwitchTimer = 4.5;
+        } else if (activeSwitchZone.timeLeft <= 0) {
+          predatorAlert = Math.min(1, predatorAlert + 0.35);
+          stealth = Math.max(0, stealth - 18);
+          activeSwitchZone = null;
+          nextSwitchTimer = 4.0;
+        }
+      }
+    }
+
+    if (zoneBadge) {
+      if (activeSwitchZone) {
+        const laneName = belts[activeSwitchZone.beltIndex]?.name.split(" ")[0] || "Lane";
+        zoneBadge.textContent = `${laneName} → ${activeSwitchZone.targetName} (${activeSwitchZone.timeLeft.toFixed(1)}s)`;
+        zoneBadge.style.color = activeSwitchZone.color;
+        zoneBadge.style.borderColor = activeSwitchZone.color;
+      } else {
+        zoneBadge.textContent = "Switch Zone: Standby";
+        zoneBadge.style.color = "#b983ff";
+        zoneBadge.style.borderColor = "rgba(185, 131, 255, 0.35)";
+      }
     }
   }
 
@@ -581,6 +685,19 @@
         });
       }
 
+      // Temporary pigment-switching zone
+      if (activeSwitchZone && activeSwitchZone.beltIndex === idx) {
+        const sx = activeSwitchZone.start * len;
+        const sw = (activeSwitchZone.end - activeSwitchZone.start) * len;
+        ctx.fillStyle = activeSwitchZone.color;
+        ctx.globalAlpha = 0.28 + Math.sin(time * 8) * 0.1;
+        ctx.fillRect(sx, -belt.thickness / 2, sw, belt.thickness);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = activeSwitchZone.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, -belt.thickness / 2 + 2, sw, belt.thickness - 4);
+      }
+
       ctx.strokeStyle = belt.accent;
       ctx.globalAlpha = 0.55;
       ctx.lineWidth = 2;
@@ -730,12 +847,14 @@
 
   function drawVines() {
     vines.forEach((v) => {
-      const segLen = v.length / v.segments;
-      const pts = [{ x: v.anchorX, y: v.anchorY }];
+      const dynamicLength = v.length + Math.sin(time * 0.55 + v.phase) * 45;
+      const segLen = dynamicLength / v.segments;
+      const dynamicAnchorX = v.anchorX + Math.sin(time * 0.35 + v.phase) * 28;
+      const pts = [{ x: dynamicAnchorX, y: v.anchorY }];
 
       // Mouse repulsion near vine
-      const distToMouseX = v.anchorX - mouse.x;
-      if (mouse.active && Math.abs(distToMouseX) < 120 && mouse.y < v.length + 60) {
+      const distToMouseX = dynamicAnchorX - mouse.x;
+      if (mouse.active && Math.abs(distToMouseX) < 120 && mouse.y < dynamicLength + 60) {
         const push = (1 - Math.abs(distToMouseX) / 120) * (distToMouseX >= 0 ? 1 : -1) * 35;
         v.mouseOffset += (push - v.mouseOffset) * 0.12;
       } else {
@@ -748,7 +867,7 @@
           Math.sin(time * v.swaySpeed + v.phase + i * 0.35) * v.swayAmp * t +
           v.mouseOffset * t;
         pts.push({
-          x: v.anchorX + sway,
+          x: dynamicAnchorX + sway,
           y: v.anchorY + i * segLen,
         });
       }
@@ -974,6 +1093,7 @@
     drawBackground();
     drawBelts(dt);
     drawWalkwayAndSentries(dt);
+    drawMovingObstacles();
     drawVines();
     drawPlants();
     drawPredatorEyes();
