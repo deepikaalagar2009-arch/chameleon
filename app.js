@@ -40,6 +40,7 @@
   let spores = [];
   let fallingOrbs = [];
   let sentries = [];
+  let predatorEyes = [];
   let noiseLevel = 0;
 
   function rand(min, max) {
@@ -68,6 +69,7 @@
     initPlants();
     initSpores();
     initSentries();
+    initPredatorEyes();
   }
 
   function initBelts() {
@@ -207,6 +209,77 @@
         pulse: Math.PI,
       },
     ];
+  }
+
+  function initPredatorEyes() {
+    predatorEyes = [
+      { x: width * 0.14, y: height * 0.22, color: "#b8ff57", blinkPhase: rand(0, 6), scale: 1.0 },
+      { x: width * 0.48, y: height * 0.16, color: "#5efce8", blinkPhase: rand(0, 6), scale: 0.9 },
+      { x: width * 0.84, y: height * 0.25, color: "#ffe259", blinkPhase: rand(0, 6), scale: 1.05 },
+      { x: width * 0.24, y: height * 0.88, color: "#ff6bcb", blinkPhase: rand(0, 6), scale: 0.85 },
+      { x: width * 0.78, y: height * 0.87, color: "#b8ff57", blinkPhase: rand(0, 6), scale: 0.95 },
+    ];
+  }
+
+  function drawPredatorEyes() {
+    predatorEyes.forEach((p) => {
+      // Find nearest conveyor object to observe
+      let targetX = width * 0.5;
+      let targetY = height * 0.5;
+      let bestDist = Infinity;
+
+      beltItems.forEach((item) => {
+        const d = Math.hypot(item.x - p.x, item.y - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          targetX = item.x;
+          targetY = item.y;
+        }
+      });
+
+      const angle = Math.atan2(targetY - p.y, targetX - p.x);
+      const lookX = Math.cos(angle) * 3.2;
+      const lookY = Math.sin(angle) * 2.2;
+
+      // Occasional natural blink
+      const blinkWave = Math.sin(time * 0.9 + p.blinkPhase);
+      const openAmt = blinkWave > 0.96 ? 0.12 : 1;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(p.scale, p.scale);
+
+      // Camouflage leaf silhouette around the eyes
+      ctx.fillStyle = "rgba(8, 28, 26, 0.72)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pair of glowing slit-pupil eyes
+      [-10, 10].forEach((ex) => {
+        ctx.save();
+        ctx.translate(ex, 0);
+        ctx.scale(1, openAmt);
+
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10 * glowMultiplier;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6.5, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vertical predator slit pupil tracking conveyor objects
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#04080f";
+        ctx.beginPath();
+        ctx.ellipse(lookX * 0.65, lookY * 0.5, 1.6, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      });
+
+      ctx.restore();
+    });
   }
 
   function updateNoise(dt) {
@@ -813,6 +886,7 @@
     drawWalkwayAndSentries(dt);
     drawVines();
     drawPlants();
+    drawPredatorEyes();
     drawFallingOrbs(dt);
     drawSpores(dt);
 
