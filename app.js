@@ -68,53 +68,45 @@
   function initBelts() {
     belts = [
       {
-        x1: width * 0.04,
-        y1: height * 0.56,
-        x2: width * 0.44,
-        y2: height * 0.64,
-        thickness: 22,
-        speed: 42,
+        name: "Canopy Lane",
+        x1: width * 0.06,
+        y1: height * 0.44,
+        x2: width * 0.94,
+        y2: height * 0.54,
+        thickness: 24,
+        speed: 44,
         direction: 1,
         color: "#5efce8",
         accent: "#b983ff",
+        objectKind: "orb",
       },
       {
-        x1: width * 0.54,
-        y1: height * 0.48,
-        x2: width * 0.96,
-        y2: height * 0.41,
-        thickness: 22,
-        speed: 46,
+        name: "Floor Lane",
+        x1: width * 0.08,
+        y1: height * 0.78,
+        x2: width * 0.92,
+        y2: height * 0.72,
+        thickness: 26,
+        speed: 48,
         direction: -1,
         color: "#ff6bcb",
         accent: "#ffe259",
-      },
-      {
-        x1: width * 0.16,
-        y1: height * 0.82,
-        x2: width * 0.86,
-        y2: height * 0.78,
-        thickness: 26,
-        speed: 52,
-        direction: 1,
-        color: "#b8ff57",
-        accent: "#5efce8",
+        objectKind: "cube",
       },
     ];
 
     beltItems = [];
-    const kinds = ["orb", "cube", "crystal"];
     belts.forEach((belt, bIdx) => {
-      const count = bIdx === 2 ? 5 : 4;
+      const count = 5;
       for (let i = 0; i < count; i++) {
-        const pal = PALETTE[(bIdx + i) % PALETTE.length];
+        const pal = PALETTE[(bIdx * 2 + i) % PALETTE.length];
         beltItems.push({
           beltIndex: bIdx,
           t: i / count,
           radius: rand(10, 14),
           color: pal.main,
           accent: pal.accent,
-          kind: kinds[i % kinds.length],
+          kind: belt.objectKind,
           speedFactor: i % 2 === 0 ? 0.82 : 1.18,
           phase: rand(0, Math.PI * 2),
           warning: false,
