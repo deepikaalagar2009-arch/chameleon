@@ -1,0 +1,677 @@
+(() => {
+  const canvas = document.getElementById("jungleCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const speedSlider = document.getElementById("speedSlider");
+  const glowSlider = document.getElementById("glowSlider");
+  const toggleBtn = document.getElementById("toggleBtn");
+
+  let width = 0;
+  let height = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let beltSpeedMultiplier = 1;
+  let glowMultiplier = 1;
+  let isPaused = false;
+  let time = 0;
+
+  const mouse = { x: -9999, y: -9999, vx: 0, vy: 0, active: false };
+
+  const PALETTE = [
+    { main: "#5efce8", accent: "#38b6ff", glow: "rgba(94, 252, 232, 0.75)" },
+    { main: "#ff6bcb", accent: "#ff9a8b", glow: "rgba(255, 107, 203, 0.75)" },
+    { main: "#b8ff57", accent: "#00f5a0", glow: "rgba(184, 255, 87, 0.75)" },
+    { main: "#ffe259", accent: "#ffa751", glow: "rgba(255, 226, 89, 0.75)" },
+    { main: "#b983ff", accent: "#74ebd5", glow: "rgba(185, 131, 255, 0.75)" },
+  ];
+
+  // Scene entities
+  let vines = [];
+  let plants = [];
+  let belts = [];
+  let beltItems = [];
+  let spores = [];
+  let fallingOrbs = [];
+
+  function rand(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initScene();
+  }
+
+  function initScene() {
+    initBelts();
+    initVines();
+    initPlants();
+    initSpores();
+  }
+
+  function initBelts() {
+    belts = [
+      {
+        x1: width * 0.04,
+        y1: height * 0.56,
+        x2: width * 0.44,
+        y2: height * 0.64,
+        thickness: 22,
+        speed: 75,
+        direction: 1,
+        color: "#5efce8",
+        accent: "#b983ff",
+      },
+      {
+        x1: width * 0.54,
+        y1: height * 0.48,
+        x2: width * 0.96,
+        y2: height * 0.41,
+        thickness: 22,
+        speed: 85,
+        direction: -1,
+        color: "#ff6bcb",
+        accent: "#ffe259",
+      },
+      {
+        x1: width * 0.16,
+        y1: height * 0.82,
+        x2: width * 0.86,
+        y2: height * 0.78,
+        thickness: 26,
+        speed: 95,
+        direction: 1,
+        color: "#b8ff57",
+        accent: "#5efce8",
+      },
+    ];
+
+    beltItems = [];
+    belts.forEach((belt, bIdx) => {
+      const count = bIdx === 2 ? 7 : 5;
+      for (let i = 0; i < count; i++) {
+        const pal = PALETTE[(bIdx + i) % PALETTE.length];
+        beltItems.push({
+          beltIndex: bIdx,
+          t: i / count,
+          radius: rand(9, 14),
+          color: pal.main,
+          accent: pal.accent,
+          kind: i % 3 === 0 ? "crystal" : "orb",
+          phase: rand(0, Math.PI * 2),
+        });
+      }
+    });
+  }
+
+  function initVines() {
+    vines = [];
+    const count = Math.max(12, Math.floor(width / 75));
+    for (let i = 0; i < count; i++) {
+      const pal = PALETTE[i % PALETTE.length];
+      const pal2 = PALETTE[(i + 2) % PALETTE.length];
+      const segments = Math.floor(rand(8, 15));
+      vines.push({
+        anchorX: (i + 0.5) * (width / count) + rand(-25, 25),
+        anchorY: rand(-10, 15),
+        length: rand(height * 0.25, height * 0.68),
+        segments,
+        thickness: rand(2.5, 5.5),
+        color1: pal.main,
+        color2: pal2.main,
+        glow: pal.glow,
+        phase: rand(0, Math.PI * 2),
+        swaySpeed: rand(0.9, 1.6),
+        swayAmp: rand(12, 28),
+        hasBuds: Math.random() > 0.25,
+        mouseOffset: 0,
+      });
+    }
+  }
+
+  function initPlants() {
+    plants = [];
+    const groundY = height * 0.94;
+    const count = Math.max(14, Math.floor(width / 65));
+    for (let i = 0; i < count; i++) {
+      const pal = PALETTE[i % PALETTE.length];
+      const typeRoll = i % 3;
+      plants.push({
+        x: (i + 0.4) * (width / count) + rand(-20, 20),
+        y: groundY + rand(-18, 22),
+        scale: rand(0.75, 1.45),
+        type: typeRoll === 0 ? "mushroom" : typeRoll === 1 ? "lotus" : "fern",
+        color: pal.main,
+        accent: pal.accent,
+        glow: pal.glow,
+        phase: rand(0, Math.PI * 2),
+        pulseSpeed: rand(1.4, 2.8),
+      });
+    }
+  }
+
+  function initSpores() {
+    spores = [];
+    const count = Math.min(110, Math.floor((width * height) / 11000));
+    for (let i = 0; i < count; i++) {
+      const pal = PALETTE[i % PALETTE.length];
+      spores.push({
+        x: rand(0, width),
+        y: rand(0, height),
+        r: rand(1.4, 3.6),
+        vx: rand(-12, 12),
+        vy: rand(-22, -6),
+        color: pal.main,
+        phase: rand(0, Math.PI * 2),
+        alpha: rand(0.35, 0.95),
+      });
+    }
+  }
+
+  function drawBackground() {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, "#050714");
+    sky.addColorStop(0.42, "#0b1a2e");
+    sky.addColorStop(0.78, "#0b2c2a");
+    sky.addColorStop(1, "#071519");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    // Soft chromatic light shafts
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 4; i++) {
+      const rx = width * (0.15 + i * 0.24) + Math.sin(time * 0.2 + i) * 30;
+      const grad = ctx.createLinearGradient(rx, 0, rx + 120, height * 0.85);
+      const col = i % 2 === 0 ? "rgba(94, 252, 232, 0.045)" : "rgba(255, 107, 203, 0.04)";
+      grad.addColorStop(0, col);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(rx - 50, 0);
+      ctx.lineTo(rx + 90, 0);
+      ctx.lineTo(rx + 260, height * 0.9);
+      ctx.lineTo(rx - 140, height * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant jungle hills silhouette
+    drawHillLayer(height * 0.72, 45, 0.004, "#081c24", 0.7);
+    drawHillLayer(height * 0.82, 35, 0.006, "#06151c", 0.9);
+
+    // Jungle floor
+    const floorGrad = ctx.createLinearGradient(0, height * 0.88, 0, height);
+    floorGrad.addColorStop(0, "#081c1e");
+    floorGrad.addColorStop(1, "#030a0c");
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, height * 0.9, width, height * 0.12);
+  }
+
+  function drawHillLayer(baseY, amp, freq, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x <= width; x += 24) {
+      const y =
+        baseY +
+        Math.sin(x * freq + 1.2) * amp +
+        Math.cos(x * freq * 2.1) * (amp * 0.45);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBelts(dt) {
+    belts.forEach((belt, idx) => {
+      const dx = belt.x2 - belt.x1;
+      const dy = belt.y2 - belt.y1;
+      const len = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+
+      ctx.save();
+      ctx.translate(belt.x1, belt.y1);
+      ctx.rotate(angle);
+
+      // Support struts
+      ctx.strokeStyle = "rgba(40, 80, 95, 0.7)";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(len * 0.15, belt.thickness * 0.5);
+      ctx.lineTo(len * 0.15, height);
+      ctx.moveTo(len * 0.85, belt.thickness * 0.5);
+      ctx.lineTo(len * 0.85, height);
+      ctx.stroke();
+
+      // Belt body
+      const bodyGrad = ctx.createLinearGradient(0, -belt.thickness / 2, 0, belt.thickness / 2);
+      bodyGrad.addColorStop(0, "#1c2b3a");
+      bodyGrad.addColorStop(0.5, "#0f1824");
+      bodyGrad.addColorStop(1, "#1a2836");
+
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = belt.color;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = belt.color;
+      ctx.shadowBlur = 10 * glowMultiplier;
+
+      roundRect(ctx, 0, -belt.thickness / 2, len, belt.thickness, belt.thickness / 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Moving chevrons / treads
+      const step = 28;
+      const offset = ((time * belt.speed * beltSpeedMultiplier * belt.direction) % step + step) % step;
+      ctx.save();
+      ctx.beginPath();
+      roundRect(ctx, 4, -belt.thickness / 2 + 3, len - 8, belt.thickness - 6, belt.thickness / 2);
+      ctx.clip();
+
+      ctx.strokeStyle = belt.accent;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2;
+      for (let x = -step + offset; x < len + step; x += step) {
+        const dir = belt.direction;
+        ctx.beginPath();
+        ctx.moveTo(x - 5 * dir, -5);
+        ctx.lineTo(x + 4 * dir, 0);
+        ctx.lineTo(x - 5 * dir, 5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // End rollers / gears
+      drawGear(0, 0, belt.thickness * 0.48, belt.color, time * belt.direction * beltSpeedMultiplier * 2.5);
+      drawGear(len, 0, belt.thickness * 0.48, belt.color, time * belt.direction * beltSpeedMultiplier * 2.5);
+
+      ctx.restore();
+
+      // Update & draw items on this belt
+      beltItems.forEach((item) => {
+        if (item.beltIndex !== idx) return;
+        if (!isPaused) {
+          item.t += (belt.speed * beltSpeedMultiplier * belt.direction * dt) / len;
+          if (item.t > 1) item.t -= 1;
+          if (item.t < 0) item.t += 1;
+        }
+        const ix = belt.x1 + dx * item.t;
+        const iy = belt.y1 + dy * item.t - belt.thickness * 0.5 - item.radius * 0.85 + Math.sin(time * 4 + item.phase) * 1.5;
+        drawChromaticItem(ix, iy, item);
+      });
+    });
+  }
+
+  function drawGear(x, y, r, color, rot) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = "#101b27";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.moveTo(Math.cos(a) * -r * 0.65, Math.sin(a) * -r * 0.65);
+      ctx.lineTo(Math.cos(a) * r * 0.65, Math.sin(a) * r * 0.65);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawChromaticItem(x, y, item) {
+    ctx.save();
+    ctx.shadowColor = item.color;
+    ctx.shadowBlur = 16 * glowMultiplier;
+
+    if (item.kind === "crystal") {
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * 2 + item.phase) * 0.15);
+      const grad = ctx.createLinearGradient(0, -item.radius, 0, item.radius);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.4, item.color);
+      grad.addColorStop(1, item.accent);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, -item.radius * 1.2);
+      ctx.lineTo(item.radius * 0.8, 0);
+      ctx.lineTo(0, item.radius * 1.0);
+      ctx.lineTo(-item.radius * 0.8, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const grad = ctx.createRadialGradient(
+        x - item.radius * 0.3,
+        y - item.radius * 0.3,
+        1,
+        x,
+        y,
+        item.radius
+      );
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.45, item.color);
+      grad.addColorStop(1, item.accent);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, item.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawVines() {
+    vines.forEach((v) => {
+      const segLen = v.length / v.segments;
+      const pts = [{ x: v.anchorX, y: v.anchorY }];
+
+      // Mouse repulsion near vine
+      const distToMouseX = v.anchorX - mouse.x;
+      if (mouse.active && Math.abs(distToMouseX) < 120 && mouse.y < v.length + 60) {
+        const push = (1 - Math.abs(distToMouseX) / 120) * (distToMouseX >= 0 ? 1 : -1) * 35;
+        v.mouseOffset += (push - v.mouseOffset) * 0.12;
+      } else {
+        v.mouseOffset *= 0.94;
+      }
+
+      for (let i = 1; i <= v.segments; i++) {
+        const t = i / v.segments;
+        const sway =
+          Math.sin(time * v.swaySpeed + v.phase + i * 0.35) * v.swayAmp * t +
+          v.mouseOffset * t;
+        pts.push({
+          x: v.anchorX + sway,
+          y: v.anchorY + i * segLen,
+        });
+      }
+
+      const grad = ctx.createLinearGradient(
+        pts[0].x,
+        pts[0].y,
+        pts[pts.length - 1].x,
+        pts[pts.length - 1].y
+      );
+      grad.addColorStop(0, v.color1);
+      grad.addColorStop(1, v.color2);
+
+      ctx.save();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = v.thickness;
+      ctx.lineCap = "round";
+      ctx.shadowColor = v.glow;
+      ctx.shadowBlur = 10 * glowMultiplier;
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const xc = (pts[i].x + pts[i + 1].x) / 2;
+        const yc = (pts[i].y + pts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, xc, yc);
+      }
+      ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      ctx.stroke();
+
+      // Leaves & glowing buds along the vine
+      for (let i = 2; i < pts.length; i += 2) {
+        const p = pts[i];
+        const side = i % 4 === 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(side * 0.6 + Math.sin(time * 2 + i) * 0.15);
+        ctx.fillStyle = i % 4 === 0 ? v.color1 : v.color2;
+        ctx.beginPath();
+        ctx.ellipse(side * 7, 0, 8, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (v.hasBuds) {
+        const tip = pts[pts.length - 1];
+        const pulse = 4 + Math.sin(time * 3 + v.phase) * 1.5;
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = v.color2;
+        ctx.shadowBlur = 18 * glowMultiplier;
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function drawPlants() {
+    plants.forEach((p) => {
+      const pulse = 0.85 + Math.sin(time * p.pulseSpeed + p.phase) * 0.15;
+      const dist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+      const boost = mouse.active && dist < 130 ? 1.45 : 1;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(p.scale, p.scale);
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 18 * glowMultiplier * pulse * boost;
+
+      if (p.type === "mushroom") {
+        // Stem
+        ctx.fillStyle = "rgba(210, 250, 255, 0.75)";
+        ctx.beginPath();
+        ctx.moveTo(-4, 0);
+        ctx.quadraticCurveTo(-2, -18, -3, -28);
+        ctx.lineTo(3, -28);
+        ctx.quadraticCurveTo(2, -18, 4, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing cap
+        const capGrad = ctx.createRadialGradient(0, -32, 2, 0, -28, 22);
+        capGrad.addColorStop(0, "#ffffff");
+        capGrad.addColorStop(0.4, p.color);
+        capGrad.addColorStop(1, p.accent);
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -28, 20 * pulse, 11 * pulse, 0, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.type === "lotus") {
+        // Glowing petals
+        for (let i = -2; i <= 2; i++) {
+          ctx.save();
+          ctx.rotate(i * 0.28 + Math.sin(time * 1.5 + p.phase) * 0.05);
+          const grad = ctx.createLinearGradient(0, 0, 0, -34);
+          grad.addColorStop(0, p.accent);
+          grad.addColorStop(1, p.color);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(0, -18, 6, 18 * pulse, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(0, -14, 4.5 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Neon fern fronds
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.5;
+        for (let f = -1; f <= 1; f++) {
+          ctx.save();
+          ctx.rotate(f * 0.38 + Math.sin(time * 1.8 + p.phase + f) * 0.08);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(f * 8, -20, f * 4, -38 * pulse);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    });
+  }
+
+  function drawSpores(dt) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    spores.forEach((s) => {
+      if (!isPaused) {
+        s.x += (s.vx + Math.sin(time * 1.4 + s.phase) * 10) * dt;
+        s.y += s.vy * dt;
+
+        if (mouse.active) {
+          const dx = s.x - mouse.x;
+          const dy = s.y - mouse.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 100 && d > 1) {
+            s.x += (dx / d) * 45 * dt;
+            s.y += (dy / d) * 45 * dt;
+          }
+        }
+
+        if (s.y < -10) {
+          s.y = height + 10;
+          s.x = rand(0, width);
+        }
+        if (s.x < -10) s.x = width + 10;
+        if (s.x > width + 10) s.x = -10;
+      }
+
+      const twinkle = 0.55 + Math.sin(time * 3 + s.phase) * 0.45;
+      ctx.globalAlpha = s.alpha * twinkle;
+      ctx.fillStyle = s.color;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = 10 * glowMultiplier;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawFallingOrbs(dt) {
+    for (let i = fallingOrbs.length - 1; i >= 0; i--) {
+      const o = fallingOrbs[i];
+      if (!isPaused) {
+        o.vy += 420 * dt;
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+
+        // Bounce off floor
+        if (o.y > height * 0.93 - o.r) {
+          o.y = height * 0.93 - o.r;
+          o.vy *= -0.55;
+          o.vx *= 0.85;
+          o.life -= 0.25;
+        }
+        o.life -= dt * 0.18;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, o.life));
+      ctx.shadowColor = o.color;
+      ctx.shadowBlur = 20 * glowMultiplier;
+      ctx.fillStyle = o.color;
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      if (o.life <= 0) {
+        fallingOrbs.splice(i, 1);
+      }
+    }
+  }
+
+  function roundRect(context, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.arcTo(x + w, y, x + w, y + h, radius);
+    context.arcTo(x + w, y + h, x, y + h, radius);
+    context.arcTo(x, y + h, x, y, radius);
+    context.arcTo(x, y, x + w, y, radius);
+    context.closePath();
+  }
+
+  let lastTime = performance.now();
+  function animate(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (!isPaused) {
+      time += dt;
+    }
+
+    drawBackground();
+    drawBelts(dt);
+    drawVines();
+    drawPlants();
+    drawFallingOrbs(dt);
+    drawSpores(dt);
+
+    requestAnimationFrame(animate);
+  }
+
+  // Event listeners
+  window.addEventListener("resize", resize);
+
+  canvas.addEventListener("mousemove", (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    mouse.active = false;
+  });
+
+  canvas.addEventListener("click", (e) => {
+    const pal = pick(PALETTE);
+    fallingOrbs.push({
+      x: e.clientX,
+      y: e.clientY,
+      vx: rand(-60, 60),
+      vy: rand(-120, -30),
+      r: rand(8, 14),
+      color: pal.main,
+      life: 1.4,
+    });
+  });
+
+  speedSlider.addEventListener("input", (e) => {
+    beltSpeedMultiplier = parseFloat(e.target.value);
+  });
+
+  glowSlider.addEventListener("input", (e) => {
+    glowMultiplier = parseFloat(e.target.value);
+  });
+
+  toggleBtn.addEventListener("click", () => {
+    isPaused = !isPaused;
+    toggleBtn.textContent = isPaused ? "Resume" : "Pause";
+  });
+
+  resize();
+  requestAnimationFrame(animate);
+})();
