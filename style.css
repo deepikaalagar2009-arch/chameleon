@@ -135,6 +135,20 @@ body {
   border-color: rgba(94, 252, 232, 0.6);
 }
 
+.timer-badge {
+  display: inline-block;
+  margin-top: 6px;
+  margin-left: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #ff9a8b;
+  background: rgba(255, 154, 139, 0.14);
+  border: 1px solid rgba(255, 154, 139, 0.35);
+}
+
 .victory-banner {
   margin-top: 8px;
   padding: 6px 10px;

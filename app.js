@@ -14,6 +14,7 @@
   const stealthBadge = document.getElementById("stealthBadge");
   const zoneBadge = document.getElementById("zoneBadge");
   const syncBadge = document.getElementById("syncBadge");
+  const timerBadge = document.getElementById("timerBadge");
   const victoryBanner = document.getElementById("victoryBanner");
   const resetChallengeBtn = document.getElementById("resetChallengeBtn");
   const glowSlider = document.getElementById("glowSlider");
@@ -57,6 +58,8 @@
   let activeSwitchZone = null;
   let nextSwitchTimer = 3.5;
   let isNetworkSynced = false;
+  let survivalTimeLeft = 60.0;
+  let difficultyScale = 1.0;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -493,6 +496,19 @@
       syncBadge.textContent = isNetworkSynced ? `Sync: ${syncPct}% (Synced!)` : `Sync: ${syncPct}%`;
       syncBadge.classList.toggle("synced", isNetworkSynced);
     }
+
+    // Final survival timer & progressive difficulty scaling
+    if (!isPaused && survivalTimeLeft > 0) {
+      survivalTimeLeft = Math.max(0, survivalTimeLeft - dt);
+      const elapsed = 60.0 - survivalTimeLeft;
+      difficultyScale = 1.0 + (elapsed / 60.0) * 0.8;
+      if (survivalTimeLeft <= 0 && victoryBanner) {
+        victoryBanner.classList.remove("hidden");
+      }
+    }
+    if (timerBadge) {
+      timerBadge.textContent = `Survive: ${survivalTimeLeft.toFixed(1)}s`;
+    }
   }
 
   function drawWalkwayAndSentries(dt) {
@@ -688,7 +704,7 @@
       const surge = isNetworkSynced
         ? 1
         : 1 + Math.sin(time * 1.7 + idx * 2.1) * 0.28 + Math.cos(time * 3.1 + idx) * 0.14;
-      const laneMult = (belt.speedMultiplier ?? 1) * surge;
+      const laneMult = (belt.speedMultiplier ?? 1) * surge * difficultyScale;
       const step = 28;
       const offset = ((time * belt.speed * laneMult * belt.direction) % step + step) % step;
       ctx.save();
@@ -1277,6 +1293,8 @@
       stealth = 100;
       predatorAlert = 0;
       suddenSpeedSpike = 0;
+      survivalTimeLeft = 60.0;
+      difficultyScale = 1.0;
       practiceBadge.textContent = "Final Challenge · 0 / 12";
       if (victoryBanner) victoryBanner.classList.add("hidden");
       initScene();
