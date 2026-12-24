@@ -116,6 +116,36 @@ body {
   border: 1px solid rgba(185, 131, 255, 0.35);
 }
 
+.victory-banner {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(94, 252, 232, 0.18);
+  border: 1px solid rgba(94, 252, 232, 0.55);
+  color: #dffeff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.victory-banner.hidden {
+  display: none;
+}
+
+#resetChallengeBtn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(94, 252, 232, 0.6);
+  background: rgba(94, 252, 232, 0.25);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .hud-controls {
   margin-top: 10px;
   display: flex;

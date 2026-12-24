@@ -13,6 +13,8 @@
   const noiseBadge = document.getElementById("noiseBadge");
   const stealthBadge = document.getElementById("stealthBadge");
   const zoneBadge = document.getElementById("zoneBadge");
+  const victoryBanner = document.getElementById("victoryBanner");
+  const resetChallengeBtn = document.getElementById("resetChallengeBtn");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
 
@@ -447,7 +449,10 @@
         );
         if (hueDiff <= 22) {
           preventedCount += 1;
-          practiceBadge.textContent = `Safe Practice · Prevented: ${preventedCount}`;
+          practiceBadge.textContent = `Final Challenge · ${preventedCount} / 12`;
+          if (preventedCount >= 12 && victoryBanner) {
+            victoryBanner.classList.remove("hidden");
+          }
           activeSwitchZone = null;
           nextSwitchTimer = 4.5;
         } else if (activeSwitchZone.timeLeft <= 0) {
@@ -1122,7 +1127,10 @@
       const item = beltItems[i];
       if (Math.hypot(e.clientX - item.x, e.clientY - item.y) <= item.radius + 10) {
         preventedCount += 1;
-        practiceBadge.textContent = `Safe Practice · Prevented: ${preventedCount}`;
+        practiceBadge.textContent = `Final Challenge · ${preventedCount} / 12`;
+        if (preventedCount >= 12 && victoryBanner) {
+          victoryBanner.classList.remove("hidden");
+        }
         fallingOrbs.push({
           x: item.x,
           y: item.y,
@@ -1243,6 +1251,18 @@
     isPaused = !isPaused;
     toggleBtn.textContent = isPaused ? "Resume" : "Pause";
   });
+
+  if (resetChallengeBtn) {
+    resetChallengeBtn.addEventListener("click", () => {
+      preventedCount = 0;
+      stealth = 100;
+      predatorAlert = 0;
+      suddenSpeedSpike = 0;
+      practiceBadge.textContent = "Final Challenge · 0 / 12";
+      if (victoryBanner) victoryBanner.classList.add("hidden");
+      initScene();
+    });
+  }
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") {
