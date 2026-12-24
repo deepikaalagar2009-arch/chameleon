@@ -16,6 +16,7 @@
   const syncBadge = document.getElementById("syncBadge");
   const timerBadge = document.getElementById("timerBadge");
   const victoryBanner = document.getElementById("victoryBanner");
+  const victoryStats = document.getElementById("victoryStats");
   const resetChallengeBtn = document.getElementById("resetChallengeBtn");
   const glowSlider = document.getElementById("glowSlider");
   const toggleBtn = document.getElementById("toggleBtn");
@@ -60,6 +61,32 @@
   let isNetworkSynced = false;
   let survivalTimeLeft = 60.0;
   let difficultyScale = 1.0;
+  let hasWon = false;
+
+  function triggerVictory() {
+    if (hasWon) return;
+    hasWon = true;
+    const finalScore = Math.round(preventedCount * 150 + stealth * 10 + survivalTimeLeft * 20);
+    if (victoryStats) {
+      victoryStats.textContent = `Final Score: ${finalScore} · Cleared: ${preventedCount} · Stealth: ${Math.round(stealth)}% · Time Left: ${survivalTimeLeft.toFixed(1)}s`;
+    }
+    if (victoryBanner) {
+      victoryBanner.classList.remove("hidden");
+    }
+    // Victory chromatic celebration burst
+    for (let i = 0; i < 45; i++) {
+      const pal = PALETTE[i % PALETTE.length];
+      fallingOrbs.push({
+        x: rand(width * 0.15, width * 0.85),
+        y: rand(height * 0.15, height * 0.45),
+        vx: rand(-140, 140),
+        vy: rand(-220, -40),
+        r: rand(6, 13),
+        color: pal.main,
+        life: 2.2,
+      });
+    }
+  }
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -455,8 +482,8 @@
         if (hueDiff <= 22) {
           preventedCount += 1;
           practiceBadge.textContent = `Final Challenge · ${preventedCount} / 12`;
-          if (preventedCount >= 12 && victoryBanner) {
-            victoryBanner.classList.remove("hidden");
+          if (preventedCount >= 12) {
+            triggerVictory();
           }
           activeSwitchZone = null;
           nextSwitchTimer = 4.5;
@@ -502,8 +529,8 @@
       survivalTimeLeft = Math.max(0, survivalTimeLeft - dt);
       const elapsed = 60.0 - survivalTimeLeft;
       difficultyScale = 1.0 + (elapsed / 60.0) * 0.8;
-      if (survivalTimeLeft <= 0 && victoryBanner) {
-        victoryBanner.classList.remove("hidden");
+      if (survivalTimeLeft <= 0) {
+        triggerVictory();
       }
     }
     if (timerBadge) {
@@ -1163,8 +1190,8 @@
       if (Math.hypot(e.clientX - item.x, e.clientY - item.y) <= item.radius + 10) {
         preventedCount += 1;
         practiceBadge.textContent = `Final Challenge · ${preventedCount} / 12`;
-        if (preventedCount >= 12 && victoryBanner) {
-          victoryBanner.classList.remove("hidden");
+        if (preventedCount >= 12) {
+          triggerVictory();
         }
         fallingOrbs.push({
           x: item.x,
@@ -1295,6 +1322,7 @@
       suddenSpeedSpike = 0;
       survivalTimeLeft = 60.0;
       difficultyScale = 1.0;
+      hasWon = false;
       practiceBadge.textContent = "Final Challenge · 0 / 12";
       if (victoryBanner) victoryBanner.classList.add("hidden");
       initScene();
