@@ -48,6 +48,7 @@
   let predatorAlert = 0;
   let lastAdjustTime = 0;
   let stealth = 100;
+  let suddenSpeedSpike = 0;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -229,7 +230,7 @@
         x: width * 0.28,
         y: walkwayY,
         dir: 1,
-        speed: 48,
+        speed: 96,
         alert: false,
         pulse: 0,
       },
@@ -237,7 +238,7 @@
         x: width * 0.72,
         y: walkwayY,
         dir: -1,
-        speed: 42,
+        speed: 88,
         alert: false,
         pulse: Math.PI,
       },
@@ -331,8 +332,9 @@
       targetNoise = Math.min(1, totalSpeed / 3.2);
     }
     noiseLevel += (targetNoise - noiseLevel) * Math.min(1, dt * 4);
+    suddenSpeedSpike = Math.max(0, suddenSpeedSpike - dt * 0.65);
 
-    const isLoud = noiseLevel >= 0.65;
+    const isLoud = noiseLevel >= 0.65 || suddenSpeedSpike >= 0.45;
     if (noiseBadge) {
       noiseBadge.textContent = isLoud ? "Noise: Excessive!" : "Noise: Quiet";
       noiseBadge.classList.toggle("loud", isLoud);
@@ -387,7 +389,7 @@
     ctx.restore();
 
     // Sentries patrolling the walkway
-    const isLoud = noiseLevel >= 0.65;
+    const isLoud = noiseLevel >= 0.65 || suddenSpeedSpike >= 0.45;
     sentries.forEach((s) => {
       s.alert = isLoud;
       if (!isPaused) {
@@ -1076,6 +1078,11 @@
     }
 
     if (belts[laneIdx]) {
+      const prevSpeed = belts[laneIdx].speedMultiplier ?? 1;
+      const delta = Math.abs(info.speed - prevSpeed);
+      if (delta >= 0.35) {
+        suddenSpeedSpike = Math.min(1, suddenSpeedSpike + delta * 0.65);
+      }
       belts[laneIdx].speedMultiplier = info.speed;
       belts[laneIdx].color = info.color;
       belts[laneIdx].accent = info.accent;
